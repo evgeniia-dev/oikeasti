@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
 import { useParallax } from './useParallax'
 import { translations } from './translations'
 import type { Language } from './translations'
+import { verifyClaim } from './api'
 import HowItWorks from './HowItWorks'
 import About from './About'
 import './App.css'
@@ -34,6 +36,10 @@ function QuestionMark({ className }: { className: string }) {
 
 function App() {
   const [claim, setClaim] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [status, setStatus] = useState<
+    'idle' | 'received' | 'error' | 'invalid'
+  >('idle')
 
   const [language, setLanguage] = useState<Language>(() => {
     return localStorage.getItem('language') === 'fi' ? 'fi' : 'en'
@@ -48,6 +54,35 @@ function App() {
     document.documentElement.lang = language
     document.title = t.title
   }, [language, t.title])
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+
+    if (loading) return
+
+    if (claim.trim().length < 3) {
+      setStatus('invalid')
+      return
+    }
+
+    setLoading(true)
+    setStatus('idle')
+
+    try {
+      const result = await verifyClaim(claim, language)
+
+      if (result.status === 'received') {
+        setStatus('received')
+      } else {
+        setStatus('error')
+      }
+    } catch (error) {
+      console.error(error)
+      setStatus('error')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   return (
     <div className="page">
@@ -96,26 +131,72 @@ function App() {
           {t.headline}<span>?</span>
         </h1>
 
-        <div className="search-container">
+        <form
+          className="search-container"
+          onSubmit={handleSubmit}
+        >
           <input
             type="text"
             placeholder={t.placeholder}
             aria-label={t.placeholder}
             value={claim}
-            onChange={(event) => setClaim(event.target.value)}
+            maxLength={1000}
+            disabled={loading}
+            onChange={(event) => {
+              setClaim(event.target.value)
+              setStatus('idle')
+            }}
           />
 
-          <button className="search-button">
-            {t.checkClaim} ↗
+          <button
+            type="submit"
+            className="search-button"
+            disabled={loading}
+          >
+            {loading
+              ? language === 'en'
+                ? 'Sending...'
+                : 'Lähetetään...'
+              : `${t.checkClaim} ↗`}
           </button>
-        </div>
+        </form>
 
         <button
           className="example-button"
-          onClick={() => setClaim(t.example)}
+          disabled={loading}
+          onClick={() => {
+            setClaim(t.example)
+            setStatus('idle')
+          }}
         >
           {t.tryExample}
         </button>
+
+        <div className="api-feedback" role="status">
+          {status === 'received' && (
+            <p>
+              {language === 'en'
+                ? 'Claim received successfully.'
+                : 'Väite vastaanotettu onnistuneesti.'}
+            </p>
+          )}
+
+          {status === 'invalid' && (
+            <p>
+              {language === 'en'
+                ? 'Please enter at least 3 characters.'
+                : 'Kirjoita vähintään 3 merkkiä.'}
+            </p>
+          )}
+
+          {status === 'error' && (
+            <p>
+              {language === 'en'
+                ? 'Something went wrong. Please try again.'
+                : 'Jokin meni pieleen. Yritä uudelleen.'}
+            </p>
+          )}
+        </div>
       </main>
 
       <footer className="footer">

@@ -379,3 +379,25 @@
     gap: clamp(12px, 4vw, 24px);
   }
 }
+
+.api-feedback {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 16px;
+  color: var(--apricot);
+  text-align: center;
+}
+
+.api-feedback p {
+  margin: 20px 0 0;
+}
+
+.search-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+@media (max-width: 768px) {
+  .api-feedback {
+    font-size: 14px;
+  }
+}
