@@ -1,0 +1,38 @@
+@import '@fontsource/dm-sans/400.css';
+@import '@fontsource/dm-sans/500.css';
+@import '@fontsource/dm-sans/700.css';
+@import '@fontsource/dm-sans/900.css';
+@import '@fontsource/instrument-serif/400-italic.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+
+:root {
+  --navy: #1d294b;
+  --raspberry: #b94b5f;
+  --apricot: #f5b276;
+  --cream: #fff6e5;
+  --sage: #43504f;
+  --charcoal: #3f3a46;
+
+  font-family: 'DM Sans', sans-serif;
+  color: var(--cream);
+  background-color: var(--navy);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
