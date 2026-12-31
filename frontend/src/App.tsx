@@ -112,7 +112,7 @@ function App() {
           aria-label={language === 'en' ? 'Home' : 'Etusivu'}
         >
           <img
-            src="/images/logo-apricot.png"
+            src={`${import.meta.env.BASE_URL}images/logo-apricot.png`}
             alt="Oikeasti"
             className="logo"
           />
@@ -256,7 +256,7 @@ function App() {
 
       <footer className="footer">
         <img
-          src="/images/monogram.png"
+          src={`${import.meta.env.BASE_URL}images/monogram.png`}
           alt="Oikeasti"
           className="monogram"
         />
