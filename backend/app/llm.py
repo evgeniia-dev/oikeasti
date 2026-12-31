@@ -1,4 +1,5 @@
 import os
+import re
 
 import httpx
 from dotenv import load_dotenv
@@ -16,10 +17,33 @@ API_URL = (
 )
 
 
+def clean_response(response: str | dict) -> str | dict:
+    if isinstance(response, dict):
+        return response
+
+    if not isinstance(response, str):
+        raise ValueError("Unexpected AI response format")
+
+    response = response.strip()
+
+    match = re.fullmatch(
+        r"```(?:json)?\s*(.*?)\s*```",
+        response,
+        flags=re.DOTALL | re.IGNORECASE,
+    )
+
+    if match:
+        return match.group(1).strip()
+
+    return response
+
+
 async def generate_response(
     system_prompt: str,
     user_prompt: str,
-) -> str:
+    max_tokens: int = 500,
+) -> str | dict:
+
     if not ACCOUNT_ID or not API_TOKEN:
         raise RuntimeError("Cloudflare credentials are missing")
 
@@ -40,7 +64,7 @@ async def generate_response(
             },
         ],
         "temperature": 0.1,
-        "max_tokens": 500,
+        "max_tokens": max_tokens,
     }
 
     async with httpx.AsyncClient(timeout=60.0) as client:
@@ -56,4 +80,4 @@ async def generate_response(
     if not data.get("success"):
         raise RuntimeError("AI generation failed")
 
-    return data["result"]["response"]
+    return clean_response(data["result"]["response"])

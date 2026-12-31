@@ -130,6 +130,10 @@ Use this exact structure:
 """
 
 
+class InvalidQuotationError(ValueError):
+    pass
+
+
 async def evaluate_evidence(
     claim: str,
     source: dict,
@@ -152,11 +156,18 @@ async def evaluate_evidence(
     else:
         evaluation = EvidenceEvaluation.model_validate_json(response)
 
-    if evaluation.quote and evaluation.quote not in source["content"]:
-        raise ValueError("The quotation was not found in the source")
+    quote = " ".join(evaluation.quote.split())
+    content = " ".join(source["content"].split())
+
+    if quote and quote not in content:
+        raise InvalidQuotationError(
+            "The quotation was not found in the source"
+        )
 
     if evaluation.stance in {"supports", "contradicts"}:
-        if not evaluation.quote.strip():
-            raise ValueError("A factual assessment requires a quotation")
+        if not quote:
+            raise InvalidQuotationError(
+                "A factual assessment requires a quotation"
+            )
 
     return evaluation

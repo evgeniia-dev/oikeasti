@@ -4,8 +4,10 @@ import { useParallax } from './useParallax'
 import { translations } from './translations'
 import type { Language } from './translations'
 import { verifyClaim } from './api'
+import type { ClaimResponse } from './api'
 import HowItWorks from './HowItWorks'
 import About from './About'
+import Results from './Results'
 import './App.css'
 
 function QuestionMark({ className }: { className: string }) {
@@ -37,9 +39,11 @@ function QuestionMark({ className }: { className: string }) {
 function App() {
   const [claim, setClaim] = useState('')
   const [loading, setLoading] = useState(false)
-  const [status, setStatus] = useState<
-    'idle' | 'received' | 'error' | 'invalid'
-  >('idle')
+  const [result, setResult] = useState<ClaimResponse | null>(null)
+
+  const [error, setError] = useState<
+    'invalid' | 'server' | 'limit' | 'timeout' | null
+  >(null)
 
   const [language, setLanguage] = useState<Language>(() => {
     return localStorage.getItem('language') === 'fi' ? 'fi' : 'en'
@@ -55,43 +59,64 @@ function App() {
     document.title = t.title
   }, [language, t.title])
 
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [result, loading])
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
 
     if (loading) return
 
     if (claim.trim().length < 3) {
-      setStatus('invalid')
+      setError('invalid')
       return
     }
 
     setLoading(true)
-    setStatus('idle')
+    setError(null)
+    setResult(null)
 
     try {
-      const result = await verifyClaim(claim, language)
-
-      if (result.status === 'received') {
-        setStatus('received')
+      const response = await verifyClaim(claim, language)
+      setResult(response)
+    } catch (err) {
+      if (err instanceof Error && err.message.includes('429')) {
+        setError('limit')
+      } else if (
+        err instanceof Error &&
+        err.message.includes('504')
+      ) {
+        setError('timeout')
       } else {
-        setStatus('error')
+        setError('server')
       }
-    } catch (error) {
-      console.error(error)
-      setStatus('error')
     } finally {
       setLoading(false)
     }
   }
 
+  function handleReset() {
+    setClaim('')
+    setResult(null)
+    setError(null)
+  }
+
   return (
-    <div className="page">
+    <div className={`page ${result ? 'results-page' : ''}`}>
       <header className="header">
-        <img
-          src="/images/logo-apricot.png"
-          alt="Oikeasti"
-          className="logo"
-        />
+        <button
+          className="logo-button"
+          onClick={handleReset}
+          disabled={loading}
+          aria-label={language === 'en' ? 'Home' : 'Etusivu'}
+        >
+          <img
+            src="/images/logo-apricot.png"
+            alt="Oikeasti"
+            className="logo"
+          />
+        </button>
 
         <nav className="navigation">
           <HowItWorks language={language} />
@@ -121,83 +146,113 @@ function App() {
         </nav>
       </header>
 
-      <div className="decorations" aria-hidden="true">
-        <QuestionMark className="question-left" />
-        <QuestionMark className="question-right" />
-      </div>
+      {!result && (
+        <div className="decorations" aria-hidden="true">
+          <QuestionMark className="question-left" />
+          <QuestionMark className="question-right" />
+        </div>
+      )}
 
-      <main className="hero">
-        <h1 className={language === 'fi' ? 'finnish' : ''}>
-          {t.headline}<span>?</span>
-        </h1>
+      {loading ? (
+        <main className="hero investigation-loading">
+          <h1 className="loading-title">
+            {language === 'en' ? "Let's see" : 'Katsotaan'}
+            <span>.</span>
+          </h1>
 
-        <form
-          className="search-container"
-          onSubmit={handleSubmit}
-        >
-          <input
-            type="text"
-            placeholder={t.placeholder}
-            aria-label={t.placeholder}
-            value={claim}
-            maxLength={1000}
-            disabled={loading}
-            onChange={(event) => {
-              setClaim(event.target.value)
-              setStatus('idle')
-            }}
-          />
+          <div className="loading-dots" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+
+          <p className="loading-message" role="status">
+            {language === 'en'
+              ? 'Investigating your claim...'
+              : 'Tarkistetaan väitettäsi...'}
+          </p>
+        </main>
+      ) : result ? (
+        <Results
+          result={result}
+          language={language}
+          onReset={handleReset}
+        />
+      ) : (
+        <main className="hero">
+          <h1 className={language === 'fi' ? 'finnish' : ''}>
+            {t.headline}<span>?</span>
+          </h1>
+
+          <form
+            className="search-container"
+            onSubmit={handleSubmit}
+          >
+            <input
+              type="text"
+              placeholder={t.placeholder}
+              aria-label={t.placeholder}
+              value={claim}
+              maxLength={1000}
+              onChange={(event) => {
+                setClaim(event.target.value)
+                setError(null)
+              }}
+            />
+
+            <button
+              type="submit"
+              className="search-button"
+            >
+              {t.checkClaim} ↗
+            </button>
+          </form>
 
           <button
-            type="submit"
-            className="search-button"
-            disabled={loading}
+            className="example-button"
+            onClick={() => {
+              setClaim(t.example)
+              setError(null)
+            }}
           >
-            {loading
-              ? language === 'en'
-                ? 'Sending...'
-                : 'Lähetetään...'
-              : `${t.checkClaim} ↗`}
+            {t.tryExample}
           </button>
-        </form>
 
-        <button
-          className="example-button"
-          disabled={loading}
-          onClick={() => {
-            setClaim(t.example)
-            setStatus('idle')
-          }}
-        >
-          {t.tryExample}
-        </button>
+          <div className="api-feedback" role="alert">
+            {error === 'invalid' && (
+              <p>
+                {language === 'en'
+                  ? 'Please enter at least 3 characters.'
+                  : 'Kirjoita vähintään 3 merkkiä.'}
+              </p>
+            )}
 
-        <div className="api-feedback" role="status">
-          {status === 'received' && (
-            <p>
-              {language === 'en'
-                ? 'Claim received successfully.'
-                : 'Väite vastaanotettu onnistuneesti.'}
-            </p>
-          )}
+            {error === 'server' && (
+              <p>
+                {language === 'en'
+                  ? 'Something went wrong. Please try again.'
+                  : 'Jokin meni pieleen. Yritä uudelleen.'}
+              </p>
+            )}
 
-          {status === 'invalid' && (
-            <p>
-              {language === 'en'
-                ? 'Please enter at least 3 characters.'
-                : 'Kirjoita vähintään 3 merkkiä.'}
-            </p>
-          )}
+            {error === 'limit' && (
+              <p>
+                {language === 'en'
+                  ? 'Usage limit reached. Please try again later.'
+                  : 'Käyttöraja saavutettu. Yritä myöhemmin uudelleen.'}
+              </p>
+            )}
 
-          {status === 'error' && (
-            <p>
-              {language === 'en'
-                ? 'Something went wrong. Please try again.'
-                : 'Jokin meni pieleen. Yritä uudelleen.'}
-            </p>
-          )}
-        </div>
-      </main>
+            {error === 'timeout' && (
+              <p>
+                {language === 'en'
+                  ? 'The investigation timed out. Please try again.'
+                  : 'Tarkistus aikakatkaistiin. Yritä uudelleen.'}
+              </p>
+            )}
+          </div>
+        </main>
+      )}
 
       <footer className="footer">
         <img

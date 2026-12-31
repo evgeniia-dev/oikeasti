@@ -1,5 +1,7 @@
 import os
 
+from datetime import datetime, timedelta, timezone
+
 import httpx
 from dotenv import load_dotenv
 
@@ -9,7 +11,11 @@ TAVILY_API_KEY = os.getenv("TAVILY_API_KEY")
 TAVILY_URL = "https://api.tavily.com/search"
 
 
-async def search_evidence(query: str) -> list[dict]:
+async def search_evidence(
+    query: str,
+    temporal_category: str = "timeless",
+) -> list[dict]:
+
     if not TAVILY_API_KEY:
         raise RuntimeError("Tavily API key is missing")
 
@@ -18,16 +24,36 @@ async def search_evidence(query: str) -> list[dict]:
         "Content-Type": "application/json",
     }
 
+    today = datetime.now(timezone.utc).date()
+
     payload = {
         "query": query,
         "search_depth": "basic",
         "max_results": 5,
         "include_answer": False,
         "include_raw_content": False,
+        "include_published_date": True,
         "auto_parameters": False,
     }
 
-    async with httpx.AsyncClient(timeout=20.0) as client:
+    if temporal_category == "breaking":
+        payload.update({
+            "topic": "news",
+            "start_date": (today - timedelta(days=7)).isoformat(),
+            "filter_by_published_date": True,
+        })
+
+    elif temporal_category == "current":
+        payload.update({
+            "topic": "general",
+            "start_date": (today - timedelta(days=90)).isoformat(),
+            "filter_by_published_date": True,
+        })
+
+    else:
+        payload["topic"] = "general"
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
         response = await client.post(
             TAVILY_URL,
             headers=headers,
@@ -43,6 +69,7 @@ async def search_evidence(query: str) -> list[dict]:
             "url": result["url"],
             "content": result["content"],
             "score": result["score"],
+            "published_date": result.get("published_date"),
         }
         for result in data["results"]
     ]

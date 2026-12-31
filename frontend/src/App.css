@@ -401,3 +401,130 @@
     font-size: 14px;
   }
 }
+
+.logo-button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+
+.logo-button:disabled {
+  cursor: default;
+}
+
+.page.results-page {
+  display: block;
+  height: auto;
+  min-height: 100dvh;
+  overflow: visible;
+}
+
+.results-page .header {
+  position: relative;
+}
+
+.results-page .footer {
+  position: relative;
+  inset: auto;
+  transform: none;
+  display: flex;
+  justify-content: center;
+  padding: 30px 0 45px;
+}
+
+.investigation-loading {
+  text-align: center;
+}
+
+.hero .loading-title {
+  font-size: clamp(72px, 13vw, 220px);
+  letter-spacing: -0.075em;
+  line-height: 1;
+  margin: 0;
+}
+
+.loading-title span {
+  font-family: 'Instrument Serif', serif;
+  font-weight: 400;
+  color: var(--apricot);
+}
+
+.loading-message {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 18px;
+  color: var(--cream);
+  margin: 30px 0 0;
+  letter-spacing: 0.02em;
+}
+
+.loading-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 55px;
+}
+
+.loading-dots span {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  animation: investigationPulse 1.4s ease-in-out infinite;
+}
+
+.loading-dots span:nth-child(1) {
+  background: var(--raspberry);
+  animation-delay: 0s;
+}
+
+.loading-dots span:nth-child(2) {
+  background: var(--cream);
+  animation-delay: 0.2s;
+}
+
+.loading-dots span:nth-child(3) {
+  background: var(--apricot);
+  animation-delay: 0.4s;
+}
+
+@keyframes investigationPulse {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.45;
+  }
+
+  30% {
+    transform: translateY(-14px);
+    opacity: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero .loading-title {
+    font-size: clamp(52px, 14vw, 100px);
+  }
+
+  .loading-message {
+    font-size: 14px;
+    margin-top: 24px;
+  }
+
+  .loading-dots {
+    gap: 12px;
+    margin-top: 40px;
+  }
+
+  .loading-dots span {
+    width: 14px;
+    height: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-dots span {
+    animation: none;
+  }
+}
