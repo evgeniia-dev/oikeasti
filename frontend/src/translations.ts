@@ -12,7 +12,7 @@ export const translations = {
     title: 'Oikeasti — Is that actually true?',
   },
   fi: {
-    headline: 'Oikeasti',
+    headline: 'Oikeastiko',
     howItWorks: 'Miten se toimii?',
     about: 'Tietoa',
     placeholder: 'Kirjoita tarkistettava väite...',

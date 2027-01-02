@@ -355,7 +355,7 @@
 }
 
 .hero h1.finnish {
-  font-size: min(14vw, 28vh);
+  font-size: min(11vw, 22vh);
 }
 
 @media (max-width: 700px) {
@@ -368,7 +368,7 @@
   }
 
   .hero h1.finnish {
-    font-size: 16vw;
+    font-size: 12.5vw;
   }
 
   .question-left {
